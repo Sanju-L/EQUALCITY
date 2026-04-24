@@ -1,0 +1,635 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EqualCity — Build a Fairer World</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --panel: #16161a;
+    --border: #2a2a35;
+    --accent1: #f6c90e;
+    --accent2: #ff5c5c;
+    --accent3: #4af0a2;
+    --accent4: #7b9cff;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BG */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(246,201,14,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(246,201,14,0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events:none; z-index:0;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display:none; position:relative; z-index:1; }
+  .screen.active { display:block; }
+
+  /* ═══════════════ TITLE SCREEN ═══════════════ */
+  #title-screen {
+    min-height:100vh;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    padding:2rem;
+    text-align:center;
+  }
+  #title-screen.active { display:flex; }
+
+  .logo-badge {
+    display:inline-block;
+    border:2px solid var(--accent1);
+    color:var(--accent1);
+    font-size:.65rem;
+    letter-spacing:.25em;
+    padding:.3rem .9rem;
+    margin-bottom:1.5rem;
+    text-transform:uppercase;
+  }
+  h1.game-title {
+    font-family:'Syne', sans-serif;
+    font-size:clamp(2.8rem,8vw,6rem);
+    font-weight:800;
+    line-height:1;
+    background: linear-gradient(135deg, var(--accent1) 0%, var(--accent3) 60%, var(--accent4) 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    margin-bottom:.5rem;
+    animation: titlePulse 3s ease-in-out infinite;
+  }
+  @keyframes titlePulse {
+    0%,100%{ filter:brightness(1); }
+    50%{ filter:brightness(1.15); }
+  }
+  .game-subtitle {
+    color: var(--muted);
+    font-size:.85rem;
+    letter-spacing:.12em;
+    margin-bottom:3rem;
+  }
+
+  .concept-cards {
+    display:flex; flex-wrap:wrap; gap:1rem;
+    justify-content:center; max-width:720px;
+    margin-bottom:3rem;
+  }
+  .concept-card {
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:1rem 1.2rem;
+    max-width:200px;
+    text-align:left;
+    position:relative;
+    overflow:hidden;
+    transition: transform .2s, border-color .2s;
+  }
+  .concept-card:hover { transform:translateY(-3px); border-color:var(--accent1); }
+  .concept-card::before {
+    content:attr(data-num);
+    position:absolute; top:-.2rem; right:.5rem;
+    font-family:'Syne',sans-serif; font-size:3.5rem; font-weight:800;
+    color:rgba(246,201,14,.07); line-height:1;
+  }
+  .concept-card h3 {
+    font-family:'Syne',sans-serif; font-size:.8rem;
+    color:var(--accent1); margin-bottom:.4rem;
+    text-transform:uppercase; letter-spacing:.08em;
+  }
+  .concept-card p { font-size:.7rem; color:var(--muted); line-height:1.6; }
+
+  .btn-primary {
+    background:var(--accent1);
+    color:#000;
+    border:none; cursor:pointer;
+    font-family:'Syne',sans-serif;
+    font-weight:700; font-size:1rem;
+    letter-spacing:.1em;
+    padding:.9rem 3rem;
+    text-transform:uppercase;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: background .2s, transform .15s;
+  }
+  .btn-primary:hover { background:#ffe040; transform:scale(1.03); }
+
+  /* ═══════════════ GAME SCREEN ═══════════════ */
+  #game-screen { padding:1.5rem; max-width:900px; margin:0 auto; }
+  #game-screen.active { display:block; }
+
+  .hud {
+    display:flex; align-items:center; flex-wrap:wrap;
+    gap:1rem; margin-bottom:1.5rem;
+    padding-bottom:1rem;
+    border-bottom:1px solid var(--border);
+  }
+  .hud-title {
+    font-family:'Syne',sans-serif; font-weight:800;
+    font-size:1.1rem; color:var(--accent1);
+    margin-right:auto;
+  }
+  .stat-pill {
+    display:flex; align-items:center; gap:.4rem;
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:2px; padding:.35rem .8rem;
+    font-size:.7rem;
+  }
+  .stat-pill span { color:var(--accent3); font-weight:700; }
+
+  .level-header {
+    font-family:'Syne',sans-serif;
+    font-size:1.5rem; font-weight:800;
+    color:var(--text); margin-bottom:.3rem;
+  }
+  .level-sub {
+    font-size:.72rem; color:var(--muted);
+    margin-bottom:1.5rem; line-height:1.7;
+  }
+
+  /* scenario box */
+  .scenario-box {
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-left: 3px solid var(--accent4);
+    border-radius:4px;
+    padding:1.2rem 1.4rem;
+    margin-bottom:1.4rem;
+  }
+  .scenario-box .tag {
+    font-size:.6rem; color:var(--accent4);
+    text-transform:uppercase; letter-spacing:.15em;
+    margin-bottom:.5rem;
+  }
+  .scenario-box p { font-size:.82rem; line-height:1.75; }
+
+  /* choices */
+  .choices { display:flex; flex-direction:column; gap:.75rem; margin-bottom:1.5rem; }
+  .choice-btn {
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:1rem 1.2rem;
+    color:var(--text);
+    cursor:pointer;
+    text-align:left;
+    font-family:'Space Mono',monospace;
+    font-size:.78rem;
+    line-height:1.6;
+    transition: border-color .2s, background .2s, transform .15s;
+    display:flex; align-items:flex-start; gap:.8rem;
+  }
+  .choice-btn:hover:not(:disabled) {
+    border-color:var(--accent1);
+    background:#1e1e26;
+    transform:translateX(4px);
+  }
+  .choice-btn:disabled { opacity:.55; cursor:default; transform:none; }
+  .choice-btn.correct { border-color:var(--accent3); background:rgba(74,240,162,.08); }
+  .choice-btn.wrong   { border-color:var(--accent2); background:rgba(255,92,92,.08); }
+  .choice-icon {
+    font-size:1.1rem;
+    flex-shrink:0; margin-top:.05rem;
+  }
+
+  .feedback-box {
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-left:3px solid var(--accent3);
+    border-radius:4px;
+    padding:1rem 1.2rem;
+    font-size:.78rem; line-height:1.75;
+    margin-bottom:1.5rem;
+    display:none;
+  }
+  .feedback-box.show { display:block; animation:fadeUp .3s ease; }
+  .feedback-box.bad  { border-color:var(--accent2); }
+  @keyframes fadeUp {
+    from{ opacity:0; transform:translateY(6px); }
+    to  { opacity:1; transform:translateY(0); }
+  }
+  .feedback-label {
+    font-family:'Syne',sans-serif; font-weight:700;
+    font-size:.75rem; text-transform:uppercase;
+    letter-spacing:.1em; margin-bottom:.4rem;
+  }
+  .feedback-box.show .feedback-label { color:var(--accent3); }
+  .feedback-box.bad  .feedback-label { color:var(--accent2); }
+
+  /* progress bar */
+  .level-progress {
+    height:3px; background:var(--border);
+    border-radius:2px; margin-bottom:1.5rem;
+    overflow:hidden;
+  }
+  .level-progress-fill {
+    height:100%; background:var(--accent1);
+    border-radius:2px; transition:width .6s ease;
+  }
+
+  /* action bar */
+  .action-bar { display:flex; gap:.8rem; flex-wrap:wrap; }
+  .btn-next {
+    background:var(--accent3);
+    color:#000; border:none; cursor:pointer;
+    font-family:'Syne',sans-serif;
+    font-weight:700; font-size:.85rem;
+    letter-spacing:.08em;
+    padding:.7rem 2rem;
+    text-transform:uppercase;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+    transition:background .2s, transform .15s;
+    display:none;
+  }
+  .btn-next.show { display:inline-block; }
+  .btn-next:hover { background:#6fffc0; transform:scale(1.03); }
+
+  /* mini-map bar */
+  .mini-map {
+    display:flex; gap:4px; margin-bottom:1.4rem;
+  }
+  .map-node {
+    flex:1; height:6px; border-radius:2px;
+    background:var(--border);
+    transition:background .3s;
+  }
+  .map-node.done  { background:var(--accent3); }
+  .map-node.active{ background:var(--accent1); }
+
+  /* ═══════════════ END SCREEN ═══════════════ */
+  #end-screen {
+    min-height:100vh;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    padding:2rem; text-align:center;
+  }
+  #end-screen.active { display:flex; }
+
+  .end-score {
+    font-family:'Syne',sans-serif;
+    font-size:clamp(3rem,10vw,7rem);
+    font-weight:800; line-height:1;
+    color:var(--accent1); margin-bottom:.5rem;
+  }
+  .end-label {
+    font-size:.75rem; color:var(--muted);
+    letter-spacing:.18em; text-transform:uppercase;
+    margin-bottom:2rem;
+  }
+  .end-verdict {
+    font-family:'Syne',sans-serif;
+    font-size:1.4rem; font-weight:700;
+    margin-bottom:.75rem;
+  }
+  .end-msg {
+    font-size:.8rem; color:var(--muted);
+    line-height:1.75; max-width:480px;
+    margin-bottom:2.5rem;
+  }
+  .score-breakdown {
+    display:flex; flex-wrap:wrap; gap:1rem;
+    justify-content:center; margin-bottom:2.5rem;
+  }
+  .score-item {
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:4px; padding:.8rem 1.2rem;
+    font-size:.75rem;
+  }
+  .score-item .val {
+    font-family:'Syne',sans-serif; font-size:1.4rem;
+    font-weight:800; color:var(--accent3);
+    display:block; margin-bottom:.2rem;
+  }
+  .btn-restart {
+    background:transparent;
+    border:1px solid var(--accent1);
+    color:var(--accent1);
+    font-family:'Syne',sans-serif; font-weight:700;
+    font-size:.85rem; letter-spacing:.1em;
+    padding:.7rem 2.2rem; cursor:pointer;
+    text-transform:uppercase;
+    transition:background .2s, color .2s;
+  }
+  .btn-restart:hover { background:var(--accent1); color:#000; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ TITLE SCREEN ═══════════════ -->
+<div id="title-screen" class="screen active">
+  <div class="logo-badge">Day 5 · Game Mapping Challenge</div>
+  <h1 class="game-title">EQUALCITY</h1>
+  <p class="game-subtitle">Inequality &amp; Communities · Decision RPG</p>
+
+  <div class="concept-cards">
+    <div class="concept-card" data-num="1">
+      <h3>Resource Gap</h3>
+      <p>Some communities have far less access to education, healthcare, and safe housing than others.</p>
+    </div>
+    <div class="concept-card" data-num="2">
+      <h3>Systemic Barriers</h3>
+      <p>Laws, policies, and biases can block certain groups from equal opportunities, even unintentionally.</p>
+    </div>
+    <div class="concept-card" data-num="3">
+      <h3>Community Power</h3>
+      <p>When people organise together they can demand change, share resources, and lift each other up.</p>
+    </div>
+    <div class="concept-card" data-num="4">
+      <h3>Ripple Effects</h3>
+      <p>One decision—good or bad—affects the entire community. Inequality compounds over time.</p>
+    </div>
+    <div class="concept-card" data-num="5">
+      <h3>Equity vs Equality</h3>
+      <p>Equality gives everyone the same; equity gives people what they actually need to reach the same level.</p>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="startGame()">▶ START GAME</button>
+</div>
+
+<!-- ═══════════════ GAME SCREEN ═══════════════ -->
+<div id="game-screen" class="screen">
+  <div class="hud">
+    <div class="hud-title">⬡ EQUALCITY</div>
+    <div class="stat-pill">EQUITY POINTS <span id="hud-score">0</span></div>
+    <div class="stat-pill">LEVEL <span id="hud-level">1/5</span></div>
+    <div class="stat-pill">LIVES <span id="hud-lives">❤❤❤</span></div>
+  </div>
+
+  <div class="mini-map" id="mini-map"></div>
+  <div class="level-progress"><div class="level-progress-fill" id="prog-fill" style="width:0%"></div></div>
+
+  <div class="level-header" id="lv-title"></div>
+  <div class="level-sub"   id="lv-sub"></div>
+
+  <div class="scenario-box">
+    <div class="tag">📍 Scenario</div>
+    <p id="scenario-text"></p>
+  </div>
+
+  <div class="choices" id="choices-container"></div>
+  <div class="feedback-box" id="feedback-box">
+    <div class="feedback-label" id="fb-label"></div>
+    <div id="fb-text"></div>
+  </div>
+  <div class="action-bar">
+    <button class="btn-next" id="btn-next" onclick="nextLevel()">NEXT LEVEL →</button>
+  </div>
+</div>
+
+<!-- ═══════════════ END SCREEN ═══════════════ -->
+<div id="end-screen" class="screen">
+  <div class="logo-badge">Mission Complete</div>
+  <div class="end-score" id="end-score">0</div>
+  <div class="end-label">Equity Points Earned</div>
+  <div class="end-verdict" id="end-verdict"></div>
+  <div class="end-msg" id="end-msg"></div>
+  <div class="score-breakdown" id="score-breakdown"></div>
+  <button class="btn-restart" onclick="restartGame()">↺ PLAY AGAIN</button>
+</div>
+
+<script>
+/* ══════════════════════════════════════
+   GAME DATA  – 5 Levels
+══════════════════════════════════════ */
+const LEVELS = [
+  {
+    title: "Level 1 — The New Neighbourhood",
+    sub: "A city just built new apartments. Two groups apply: wealthy families and low-income families. The city must decide how to allocate them.",
+    scenario: "50 new apartments were built. Wealthy applicants offer to pay higher rent. Low-income families are on the waitlist. The housing committee needs your vote: what's the policy?",
+    choices: [
+      { icon:"💰", text:"Give all units to highest bidders — the city earns more revenue.", correct:false,
+        fb:"Wealthy-only housing deepens segregation. Low-income families are pushed to overcrowded areas, widening inequality." },
+      { icon:"⚖️", text:"Reserve 40% of units for low-income families at subsidised rent, 60% for market price.", correct:true,
+        fb:"Mixed-income housing is proven to reduce segregation, build community bonds, and fund public services through market rents while protecting vulnerable residents." },
+      { icon:"🎲", text:"Assign units randomly via lottery regardless of income.", correct:false,
+        fb:"Pure lottery ignores structural disadvantage — low-income families may lose the lottery AND still face barriers others don't." },
+    ]
+  },
+  {
+    title: "Level 2 — The School Budget Crisis",
+    sub: "Three schools in the city need extra funding. They serve very different communities. You control the budget.",
+    scenario: "School A is in a wealthy area (high grades, strong PTA donations). School B is in a working-class area (average performance, limited funds). School C is in a disadvantaged area (low resources, many students with special needs). You have $300,000 to distribute.",
+    choices: [
+      { icon:"📊", text:"Split it equally: $100K to each school.",  correct:false,
+        fb:"Equal splits sound fair but ignore context. School C with the fewest resources still gets the same as School A, which already has PTA funding. Equality ≠ Equity." },
+      { icon:"🎯", text:"Allocate based on need: $40K to A, $90K to B, $170K to C.", correct:true,
+        fb:"Needs-based funding is the equity approach. Schools with greater disadvantages receive more support, closing the gap rather than preserving it. This is how equitable systems work." },
+      { icon:"🏆", text:"Reward performance: most money to the highest-scoring school.", correct:false,
+        fb:"Rewarding already-privileged schools widens inequality. Students in disadvantaged schools are penalised for circumstances outside their control." },
+    ]
+  },
+  {
+    title: "Level 3 — The Health Clinic",
+    sub: "A new community health clinic opened. You're the director setting opening hours and services.",
+    scenario: "The community has: factory shift workers (night shifts, no car), elderly residents (daytime availability), and undocumented immigrants (fear of deportation, language barriers). You must design the clinic's access policy.",
+    choices: [
+      { icon:"⏰", text:"Standard 9–5 hours, English only, ID required for all services.", correct:false,
+        fb:"Standard hours exclude shift workers. English-only excludes immigrants. ID requirements prevent undocumented residents from accessing care. This reproduces systemic exclusion." },
+      { icon:"🌍", text:"Extended hours (7am–10pm), multilingual staff, no ID required for basic care, free transport.",  correct:true,
+        fb:"Removing barriers is the definition of equity in healthcare. Extended hours reach workers; multilingual staff and no ID requirements include the most marginalised — those who need care most." },
+      { icon:"📋", text:"9–7 hours, translation app on a screen, ID required only for prescriptions.", correct:false,
+        fb:"A small improvement, but translation apps can't replace human support, and ID requirements still exclude undocumented residents from prescriptions. Partial equity still leaves people behind." },
+    ]
+  },
+  {
+    title: "Level 4 — The Community Voice",
+    sub: "The city council wants input on redeveloping an empty lot. Your job is to design the consultation process.",
+    scenario: "The empty lot sits in a low-income neighbourhood. Developers want a luxury hotel. Residents want a community centre and green space. Both groups will attend the council meeting — but who gets heard?",
+    choices: [
+      { icon:"🏢", text:"Hold a single evening meeting downtown — whoever shows up, speaks.",  correct:false,
+        fb:"Evening downtown meetings advantage professionals with transport and flexible schedules. Working families, elderly residents, and shift workers are systematically excluded from 'open' processes." },
+      { icon:"📣", text:"Multiple sessions in the neighbourhood — evenings and weekends, childcare provided, translated materials, door-to-door outreach.",  correct:true,
+        fb:"Inclusive consultation design ensures the community most affected has the loudest voice. Removing logistical barriers (childcare, time, location, language) is essential for genuine community power." },
+      { icon:"💼", text:"Let developers present proposals and residents vote on them online.",  correct:false,
+        fb:"Online voting excludes residents without internet access or digital literacy — often the most marginalised. Letting developers frame the options also limits community agency." },
+    ]
+  },
+  {
+    title: "Level 5 — The Final Policy",
+    sub: "You're now the city mayor. You must sign ONE major city-wide policy to address inequality. This is your legacy.",
+    scenario: "Your advisors present three city-wide policies. The city faces rising inequality, housing insecurity, and distrust between communities. Your choice will affect 500,000 residents for the next 20 years.",
+    choices: [
+      { icon:"📈", text:"'Trickle-Down Growth Plan' — cut business taxes, attract corporations, hope wealth spreads.", correct:false,
+        fb:"Decades of evidence show trickle-down economics increases inequality. Corporate gains rarely reach lower-income communities without targeted redistribution policies." },
+      { icon:"🏙️", text:"'Community Wealth Building Plan' — invest in public housing, free community colleges, local co-ops, participatory budgeting.", correct:true,
+        fb:"Community wealth building redistributes economic power to residents. Co-ops, public investment, and participatory budgeting give communities ownership over their future — this is the most evidence-backed approach to reducing structural inequality." },
+      { icon:"🤝", text:"'Volunteerism First' — encourage charity and corporate social responsibility programmes.", correct:false,
+        fb:"Charity treats symptoms, not causes. Voluntary programmes are inconsistent and can disappear. Structural inequality requires structural solutions — policies and rights, not goodwill." },
+    ]
+  },
+];
+
+/* ══════════════════════════════════════
+   GAME STATE
+══════════════════════════════════════ */
+let currentLevel = 0;
+let score = 0;
+let lives = 3;
+let levelScores = [];
+
+/* ══════════════════════════════════════
+   SCREEN MANAGEMENT
+══════════════════════════════════════ */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ══════════════════════════════════════
+   START
+══════════════════════════════════════ */
+function startGame() {
+  currentLevel = 0; score = 0; lives = 3; levelScores = [];
+  show('game-screen');
+  renderLevel();
+}
+
+/* ══════════════════════════════════════
+   RENDER LEVEL
+══════════════════════════════════════ */
+function renderLevel() {
+  const lv = LEVELS[currentLevel];
+
+  // HUD
+  document.getElementById('hud-score').textContent = score;
+  document.getElementById('hud-level').textContent = `${currentLevel+1}/${LEVELS.length}`;
+  document.getElementById('hud-lives').textContent = '❤'.repeat(lives) + '🖤'.repeat(3-lives);
+
+  // progress bar
+  document.getElementById('prog-fill').style.width = `${(currentLevel / LEVELS.length)*100}%`;
+
+  // mini-map
+  const mm = document.getElementById('mini-map');
+  mm.innerHTML = '';
+  LEVELS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'map-node' + (i < currentLevel ? ' done' : i === currentLevel ? ' active' : '');
+    mm.appendChild(d);
+  });
+
+  // content
+  document.getElementById('lv-title').textContent = lv.title;
+  document.getElementById('lv-sub').textContent = lv.sub;
+  document.getElementById('scenario-text').textContent = lv.scenario;
+
+  // choices
+  const cont = document.getElementById('choices-container');
+  cont.innerHTML = '';
+  lv.choices.forEach((c, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `<span class="choice-icon">${c.icon}</span><span>${c.text}</span>`;
+    btn.onclick = () => handleChoice(idx);
+    cont.appendChild(btn);
+  });
+
+  // hide feedback & next
+  const fb = document.getElementById('feedback-box');
+  fb.className = 'feedback-box';
+  document.getElementById('btn-next').classList.remove('show');
+}
+
+/* ══════════════════════════════════════
+   HANDLE CHOICE
+══════════════════════════════════════ */
+function handleChoice(idx) {
+  const lv = LEVELS[currentLevel];
+  const chosen = lv.choices[idx];
+  const buttons = document.querySelectorAll('.choice-btn');
+
+  // disable all
+  buttons.forEach(b => b.disabled = true);
+
+  // mark correct / wrong
+  buttons[idx].classList.add(chosen.correct ? 'correct' : 'wrong');
+
+  // show the correct one if wrong
+  if (!chosen.correct) {
+    lv.choices.forEach((c, i) => { if(c.correct) buttons[i].classList.add('correct'); });
+    lives = Math.max(0, lives - 1);
+    levelScores.push(0);
+  } else {
+    score += 20;
+    levelScores.push(20);
+  }
+
+  // feedback
+  const fb = document.getElementById('feedback-box');
+  fb.className = 'feedback-box show' + (chosen.correct ? '' : ' bad');
+  document.getElementById('fb-label').textContent = chosen.correct ? '✔ Equity Win!' : '✖ Inequality Reinforced';
+  document.getElementById('fb-text').textContent = chosen.fb;
+
+  // show next or finish
+  if (currentLevel < LEVELS.length - 1) {
+    document.getElementById('btn-next').classList.add('show');
+    document.getElementById('btn-next').textContent = lives === 0 ? 'GAME OVER →' : 'NEXT LEVEL →';
+  } else {
+    const nb = document.getElementById('btn-next');
+    nb.textContent = 'SEE RESULTS →';
+    nb.onclick = endGame;
+    nb.classList.add('show');
+  }
+
+  // update HUD
+  document.getElementById('hud-score').textContent = score;
+  document.getElementById('hud-lives').textContent = '❤'.repeat(lives) + '🖤'.repeat(3-lives);
+}
+
+/* ══════════════════════════════════════
+   NEXT LEVEL
+══════════════════════════════════════ */
+function nextLevel() {
+  if (lives === 0) { endGame(); return; }
+  currentLevel++;
+  if (currentLevel >= LEVELS.length) { endGame(); return; }
+  renderLevel();
+  document.getElementById('btn-next').onclick = nextLevel;
+}
+
+/* ══════════════════════════════════════
+   END GAME
+══════════════════════════════════════ */
+function endGame() {
+  show('end-screen');
+  document.getElementById('end-score').textContent = score;
+
+  let verdict, msg;
+  const pct = score / (LEVELS.length * 20);
+  if (pct === 1)        { verdict = "🏆 Equity Champion"; msg = "Perfect score! You made every decision with equity in mind. Your city is fairer, stronger, and more united. Real change starts with exactly this thinking."; }
+  else if (pct >= .6)   { verdict = "🌱 Community Builder"; msg = "You made mostly equitable choices and your city is better for it. Some harder trade-offs tripped you up — revisit those scenarios and keep learning."; }
+  else if (pct >= .4)   { verdict = "⚠️ Work In Progress"; msg = "You have good instincts but inequality slipped through some decisions. Explore the feedback for each level — understanding why matters as much as what."; }
+  else                   { verdict = "🔴 Inequality Grew"; msg = "Your choices reinforced inequality — but this game is about learning, not perfection. Read the feedback and try again. The most important step is reflection."; }
+
+  document.getElementById('end-verdict').textContent = verdict;
+  document.getElementById('end-msg').textContent = msg;
+
+  const breakdown = document.getElementById('score-breakdown');
+  breakdown.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const d = document.createElement('div');
+    d.className = 'score-item';
+    d.innerHTML = `<span class="val">${levelScores[i] ?? 0}</span>Level ${i+1}`;
+    breakdown.appendChild(d);
+  });
+}
+
+/* ══════════════════════════════════════
+   RESTART
+══════════════════════════════════════ */
+function restartGame() { show('title-screen'); }
+</script>
+</body>
+</html>
